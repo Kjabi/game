@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Urban Survival</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#1a1a2e;color:#eee;font-family:monospace;overflow:hidden;user-select:none;}
+#menu{position:fixed;inset:0;background:#1a1a2e;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+#menu h1{font-size:3rem;color:#f0a500;text-shadow:0 0 20px #f0a500;margin-bottom:0.5rem;}
+#menu p{color:#aaa;margin-bottom:2rem;}
+.btn{background:#f0a500;color:#1a1a2e;border:none;padding:12px 32px;font-size:1.1rem;font-weight:bold;border-radius:8px;cursor:pointer;margin:6px;font-family:monospace;}
+.btn:hover{background:#ffc107;}
+.btn.sec{background:transparent;border:2px solid #f0a500;color:#f0a500;}
+.btn.sec:hover{background:#f0a50022;}
+#gameWrap{display:none;position:fixed;inset:0;}
+canvas{display:block;}
+#hud{position:fixed;top:0;left:0;right:0;padding:8px 12px;display:flex;gap:12px;align-items:center;background:#0008;flex-wrap:wrap;z-index:10;}
+.bar-wrap{display:flex;align-items:center;gap:6px;font-size:12px;}
+.bar{width:100px;height:10px;background:#333;border-radius:5px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:5px;transition:width 0.3s;}
+#hpBar{background:#e74c3c;}
+#hungerBar{background:#e67e22;}
+#thirstBar{background:#3498db;}
+#staminaBar{background:#2ecc71;}
+#dayInfo{margin-left:auto;font-size:12px;color:#f0a500;}
+#taskBox{position:fixed;top:60px;right:10px;width:220px;background:#000c;border:1px solid #f0a50066;border-radius:8px;padding:10px;font-size:11px;z-index:10;}
+#taskBox h3{color:#f0a500;margin-bottom:6px;}
+.task{padding:4px 0;border-bottom:1px solid #ffffff11;color:#ccc;}
+.task.done{color:#2ecc71;text-decoration:line-through;}
+.task.active{color:#f0a500;}
+#msgBox{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#000c;border:1px solid #f0a500;border-radius:8px;padding:10px 20px;font-size:13px;text-align:center;z-index:10;display:none;max-width:340px;}
+#invBox{position:fixed;bottom:10px;left:10px;background:#000c;border:1px solid #555;border-radius:8px;padding:8px;font-size:11px;z-index:10;min-width:160px;}
+#invBox h3{color:#aaa;margin-bottom:4px;}
+.inv-item{color:#ddd;padding:2px 0;}
+#controls{position:fixed;bottom:10px;right:10px;font-size:10px;color:#666;text-align:right;z-index:10;}
+#modeTag{position:fixed;top:60px;left:10px;background:#f0a50022;border:1px solid #f0a500;border-radius:6px;padding:4px 10px;font-size:11px;color:#f0a500;z-index:10;}
+#deathScreen{display:none;position:fixed;inset:0;background:#000d;z-index:200;align-items:center;justify-content:center;flex-direction:column;}
+#deathScreen h1{color:#e74c3c;font-size:3rem;margin-bottom:1rem;}
+#winScreen{display:none;position:fixed;inset:0;background:#000d;z-index:200;align-items:center;justify-content:center;flex-direction:column;}
+#winScreen h1{color:#f0a500;font-size:2.5rem;margin-bottom:1rem;}
+#p2hud{position:fixed;top:0;right:0;padding:8px 12px;display:none;gap:8

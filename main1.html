@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Urban Survival</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#0d0d1a;color:#eee;font-family:'Courier New',monospace;overflow:hidden;user-select:none;}
+
+/* ===== LOGIN ===== */
+#loginScreen{position:fixed;inset:0;background:linear-gradient(135deg,#0d0d1a,#1a1a2e);display:flex;align-items:center;justify-content:center;z-index:300;}
+.login-box{background:#111827;border:1px solid #f0a50066;border-radius:16px;padding:40px 48px;width:380px;text-align:center;box-shadow:0 0 40px #f0a50022;}
+.login-box h1{color:#f0a500;font-size:2rem;margin-bottom:4px;letter-spacing:2px;}
+.login-box .sub{color:#666;font-size:12px;margin-bottom:28px;}
+.login-box label{display:block;text-align:left;font-size:12px;color:#aaa;margin-bottom:4px;margin-top:14px;}
+.login-box input{width:100%;padding:10px 14px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;font-family:monospace;font-size:14px;outline:none;}
+.login-box input:focus{border-color:#f0a500;}
+.login-box select{width:100%;padding:10px 14px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;font-family:monospace;font-size:14px;outline:none;}
+.login-box .err{color:#e74c3c;font-size:12px;margin-top:8px;min-height:16px;}
+.login-btn{margin-top:22px;width:100%;padding:12px;background:#f0a500;color:#0d0d1a;border:none;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;font-family:monospace;letter-spacing:1px;}
+.login-btn:hover{background:#ffc107;}
+
+/* ===== DASHBOARD ===== */
+#dashScreen{position:fixed;inset:0;background:#0d0d1a;display:none;z-index:200;overflow-y:auto;}
+.dash-header{background:#111827;border-bottom:1px solid #f0a50033;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
+.dash-header h2{color:#f0a500;font-size:1.3rem;}
+.dash-header .pinfo{font-size:13px;color:#aaa;}
+.dash-header .pinfo span{color:#fff;}
+.dash-body{max-width:900px;margin:0 auto;padding:32px 24px;}
+.dash-title{font-size:1.6rem;color:#fff;margin-bottom:6px;}
+.dash-sub{color:#666;font-size:13px;margin-bottom:32px;}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;}
+.dash-card{background:#111827;border:1px solid #1e293b;border-radius:12px;padding:20px 24px;}
+.dash-card h3{font-size:13px;color:#666;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;}
+.dash-card .val{font-size:2rem;color:#f0a500;font-weight:bold;}
+.dash-card .val-sub{font-size:12px;color:#555;margin-top:2px;}
+.dash-card.full{grid-column:1/-1;}
+.controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+.ctrl-item{background:#1e293b;border-radius:8px;padding:8px 12px;font-size:12px;color:#ccc;}
+.ctrl-item span{color:#f0a500;}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;}
+.mode-card{background:#111827;border:2px solid #1e293b;border-radius:12px;padding:24px;text-align:center;cursor:pointer;transition:border-color .2s;}
+.mode-card:hover,.mode-card.selected{border-color:#f0a500;}
+.mode-card .icon{font-size:2.5rem;margin-bottom:10px;}
+.mode-card h3{color:#fff;margin-bottom:4px;}
+.mode-card p{color:#666;font-size:12px;}
+.start-btn{width:100%;padding:16px;background:#f0a500;color:#0d0d1a;border:none;border-radius:10px;font-size:1.1rem;font-weight:bold;cursor:pointer;font-family:monospace;letter-spacing:2px;}
+.start-btn:hover{background:#ffc107;}
+.task-preview{display:flex;flex-direction:column;gap:6px;margin-top:8px;}
+.tp-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#aaa;}
+.tp-item .num{background:#1e293b;border-radius:4px;padding:2px 7px;font-size:11px;color:#f0a500;}
+
+/* ===== GAME ===== */
+#gameWrap{display:none;position:fixed;inset:0;}
+canvas{display:block;}
+#hud{position:fixed;top:0;left:0;right:0;padding:8px 16px;display:flex;gap:14px;align-items:center;background:#000000cc;flex-wrap:wrap;z-index:10;border-bottom:1px solid #f0a50033;}
+.bar-wrap{display:flex;align-items:center;gap:6px;font-size:11px;color:#aaa;}
+.bar{width:90px;height:8px;background:#1e293b;border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width 0.4s;}
+#hpBar{background:#e74c3c;}
+#hungerBar{background:#e67e22;}
+#thirstBar{background:#3498db;}
+#staminaBar{background:#2ecc71;}
+#dayInfo{margin-left:auto;font-size:12px;color:#f0a500;font-weight:bold;}
+#taskBox{position:fixed;top:50px;right:10px;width:210px;background:#000000dd;border:1px solid #f0a50055;border-radius:8px;padding:10px;font-size:11px;z-index:10;}
+#taskBox h3{color:#f0a500;margin-bottom:6px;font-size:12px;}
+.task-item{padding:3px 0;border-bottom:1px solid #ffffff0a;color:#888;font-size:11px;}
+.task-item.done{color:#2ecc71;text-decoration:line-through;}
+.task-item.active{color:#f0a500;}
+#msgBox{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#000000ee;border:1px solid #f0a500;border-radius:8px;padding:10px 22px;font-size:13px;text-align:center;z-index:20;display:none;max-width:360px;pointer-events:none;}
+#invBox{position:fixed;bottom:10px;left:10px;background:#000000cc;border:1px solid #33415566;border-radius:8px;padding:8px 12px;font-size:11px;z-index:10;min-width:150px;}
+#invBox h3{color:#666;margin-bottom:4px;font-size:11px;text-transform:uppercase;}
+.inv-item{color:#ccc;padding:2px 0;}
+#ctrlHint{position:fixed;bottom:10px;right:10px;font-size:10px;color:#444;text-align:right;z-index:10;line-height:1.6;}
+#modeTag{position:fixed;top:50px;left:10px;background:#f0a50015;border:1px solid #f0a50055;border-radius:6px;padding:4px 10px;font-size:11px;color:#f0a500;z-index:10;}
+#p2hud{position:fixed;top:50px;left:10px;margin-top:30px;display:none;gap:8px;align-items:center;background:#000000cc;z-index:10;flex-wrap:wrap;padding:6px 10px;border-radius:8px;border:1px solid #3498db44;}
+
+/* ===== OVERLAYS ===== */
+#deathScreen,#winScreen{display:none;position:fixed;inset:0;background:#000000ee;z-index:400;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+#deathScreen h1{color:#e74c3c;font-size:3rem;margin-bottom:12px;text-shadow:0 0 20px #e74c3c;}
+#winScreen h1{color:#f0a500;font-size:2.5rem;margin-bottom:12px;text-shadow:0 0 20px #f0a500;}
+.overlay-sub{color:#aaa;font-size:14px;margin-bottom:28px;}
+.overlay-btn{background:#f0a500;color:#0d0d1a;border:none;padding:12px 36px;font-size:1rem;font-weight:bold;border-radius:8px;cursor:pointer;margin:6px;font-family:monospace;}
+.overlay-btn:hover{background:#ffc107;}
+.overlay-btn.sec{background:transparent;border:2px solid #f0a500;color:#f0a500;}
+.overlay-btn.sec:hover{background:#f0a50022;}
+.win-stats{background:#111827;border:1px solid #f0a50033;border-radius:10px;padding:16px 32px;margin-bottom:24px;text-align:left;}
+.win-stats p{color:#ccc;font-size:13px;padding:4px 0;}
+.win-stats span{color:#f0a500;}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h1>&#x1F3D9; URBAN</h1>
+    <h1 style="color:#fff;font-size:1.4rem;margin-top:-8px;">SURVIVAL</h1>
+    <p class="sub">Enter your profile to begin</p>
+    <label>Player Name</label>
+    <input type="text" id="loginName" placeholder="e.g. Shadow_Wolf" maxlength="18">
+    <label>Player Age</label>
+    <input type="number" id="loginAge" placeholder="e.g. 18" min="6" max="99">
+    <label>Choose Avatar</label>
+    <select id="loginAvatar">
+      <option value="&#x1F9D1;">&#x1F9D1; Survivor</option>
+      <option value="&#x1F977;">&#x1F977; Ninja</option>
+      <option value="&#x1F9D9;">&#x1F9D9; Mage</option>
+      <option value="&#x1F9B8;">&#x1F9B8; Hero</option>
+      <option value="&#x1F916;">&#x1F916; Bot</option>
+    </select>
+    <div class="err" id="loginErr"></div>
+    <button class="login-btn" onclick="doLogin()">ENTER CITY &#x2192;</button>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashScreen">
+  <div class="dash-header">
+    <h2>&#x1F3D9; URBAN SURVIVAL</h2>
+    <div class="pinfo">Logged in as: <span id="dName">—</span> &nbsp;|&nbsp; Age: <span id="dAge">—</span> &nbsp;|&nbsp; Avatar: <span id="dAvatar">—</span></div>
+  </div>
+  <div class="dash-body">
+    <div class="dash-title">Welcome back, <span id="dNameBig" style="color:#f0a500">—</span>!</div>
+    <div class="dash-sub">Choose your mode and survive the city. Complete all 8 missions to escape.</div>
+
+    <div class="mode-grid">
+      <div class="mode-card selected" id="mode1card" onclick="selectMode(1)">
+        <div class="icon">&#x1F9CD;</div>
+        <h3>Solo Survival</h3>
+        <p>One player against the city. Full survival stats, 8 missions, day/night cycle.</p>
+      </div>
+      <div class="mode-card" id="mode2card" onclick="selectMode(2)">
+        <div class="icon">&#x1F46B;</div>
+        <h3>Co-op (2 Players)</h3>
+        <p>Two players on one keyboard. Work together to survive and escape.</p>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="dash-card">
+        <h3>Missions</h3>
+        <div class="val">8</div>
+        <div class="val-sub">Complete all to unlock escape</div>
+      </div>
+      <div class="dash-card">
+        <h3>Map Size</h3>
+        <div class="val">60x60</div>
+        <div class="val-sub">Tiles — full city with districts</div>
+      </div>
+      <div class="dash-card full">
+        <h3>Controls — Player 1</h3>
+        <div class="controls-grid">
+          <div class="ctrl-item"><span>W A S D</span> or Arrow Keys — Move</div>
+          <div class="ctrl-item"><span>SPACE</span> — Sprint (drains stamina)</div>
+          <div class="ctrl-item"><span>E</span> — Interact / Collect item</div>
+          <div class="ctrl-item"><span>F</span> — Shoot (needs weapon)</div>
+        </div>
+      </div>
+      <div class="dash-card full" id="p2controlCard" style="display:none;">
+        <h3>Controls — Player 2</h3>
+        <div class="controls-grid">
+          <div class="ctrl-item"><span>I J K L</span> — Move</div>
+          <div class="ctrl-item"><span>U</span> — Interact / Collect</div>
+          <div class="ctrl-item"><span>Y</span> — Shoot</div>
+          <div class="ctrl-item"><span>—</span> Share keyboard with P1</div>
+        </div>
+      </div>
+      <div class="dash-card full">
+        <h3>Mission Preview</h3>
+        <div class="task-preview">
+          <div class="tp-item"><span class="num">1</span> Find Food x3 — Explore city for food pickups</div>
+          <div class="tp-item"><span class="num">2</span> Find Water x3 — Stay hydrated or lose HP</div>
+          <div class="tp-item"><span class="num">3</span> Find a Weapon — Loot gun from map or Police Station</div>
+          <div class="tp-item"><span class="num">4</span> Eliminate 3 Enemies — Shoot roaming enemies</div>
+          <div class="tp-item"><span class="num">5</span> Reach the Hospital — Get fully healed</div>
+          <div class="tp-item"><span class="num">6</span> Reach Police Station — Unlock extra weapon</div>
+          <div class="tp-item"><span class="num">7</span> Find Vehicle Parts x4 — Scattered across the map</div>
+          <div class="tp-item"><span class="num">8</span> Reach Escape Point &#x2605; — Golden zone, only opens after all above done</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">&#x25B6; START GAME</button>
+    <div style="margin-top:16px;color:#333;font-size:11px;text-align:center;">Tip: Hunt for medkits, manage hunger &amp; thirst, avoid enemies at night.</div>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="gameWrap">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <span style="color:#f0a500;font-weight:bold;font-size:12px;" id="hudName">P1</span>
+    <div class="bar-wrap">&#x2764;&#xFE0F;<div class="bar"><div class="bar-fill" id="hpBar" style="width:100%"></div></div><span id="hpVal">100</span></div>
+    <div class="bar-wrap">&#x1F356;<div class="bar"><div class="bar-fill" id="hungerBar" style="width:100%"></div></div><span id="hungerVal">100</span></div>
+    <div class="bar-wrap">&#x1F4A7;<div class="bar"><div class="bar-fill" id="thirstBar" style="width:100%"></div></div><span id="thirstVal">100</span></div>
+    <div class="bar-wrap">&#x26A1;<div class="bar"><div class="bar-fill" id="staminaBar" style="width:100%"></div></div></div>
+    <div id="dayInfo">Day 1 | 06:00</div>
+  </div>
+  <div id="p2hud">
+    <span style="color:#3498db;font-weight:bold;font-size:12px;">P2</span>
+    <div class="bar-wrap">&#x2764;&#xFE0F;<div class="bar"><div class="bar-fill" id="hp2Bar" style="width:100%;background:#e74c3c"></div></div></div>
+    <div class="bar-wrap">&#x1F356;<div class="bar"><div class="bar-fill" id="hunger2Bar" style="width:100%;background:#e67e22"></div></div></div>
+    <div class="bar-wrap">&#x1F4A7;<div class="bar"><div class="bar-fill" id="thirst2Bar" style="width:100%;background:#3498db"></div></div></div>
+  </div>
+  <div id="modeTag">SOLO</div>
+  <div id="taskBox"><h3>&#x1F4CB; MISSIONS</h3><div id="taskList"></div></div>
+  <div id="msgBox"></div>
+  <div id="invBox">
+    <h3>&#x1F392; Inventory</h3>
+    <div id="invList"></div>
+  </div>
+  <div id="ctrlHint">P1: WASD/Arrows &#x2022; E:Interact &#x2022; F:Shoot &#x2022; Space:Sprint<br>P2: IJKL &#x2022; U:Interact &#x2022; Y:Shoot</div>
+</div>
+
+<!-- ===== OVERLAYS ===== -->
+<div id="deathScreen">
+  <h1>&#x2620; YOU DIED</h1>
+  <p class="overlay-sub" id="deathMsg">You couldn't survive the city...</p>
+  <button class="overlay-btn" onclick="restartGame()">&#x21BA; Try Again</button>
+  <button class="overlay-btn sec" onclick="goDash()">&#x1F3E0; Dashboard</button>
+</div>
+<div id="winScreen">
+  <h1>&#x1F3C6; MISSION COMPLETE!</h1>
+  <div class="win-stats" id="winStats"></div>
+  <p class="overlay-sub">You survived the city and escaped!</p>
+  <button class="overlay-btn" onclick="restartGame()">&#x21BA; Play Again</button>
+  <button class="overlay-btn sec" onclick="goDash()">&#x1F3E0; Dashboard</button>
+</div>
+
+<script>
+// ============================================================
+//  STATE
+// ============================================================
+let playerProfile={name:'',age:0,avatar:''};
+let selectedMode=1;
+let gameRunning=false;
+
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+let W=window.innerWidth,H=window.innerHeight;
+canvas.width=W;canvas.height=H;
+window.addEventListener('resize',()=>{W=window.innerWidth;H=window.innerHeight;canvas.width=W;canvas.height=H;});
+
+const TILE=48,MAP_W=60,MAP_H=60;
+let camX=0,camY=0;
+let players=[],items=[],enemies=[],bullets=[],particles=[];
+let dayTime=0.25,day=1;
+let gameTick=0,gameStartTime=0;
+let msgTimeoutId=null;
+
+const T={ROAD:0,GRASS:1,BUILDING:2,WATER:3,WALL:4,TREE:5,RUIN:6,HOSPITAL:7,POLICE:8,SHOP:9,ESCAPE:10};
+const TILE_COL={
+  [T.ROAD]:'#2e2e2e',[T.GRASS]:'#2a5425',[T.WATER]:'#16607d',
+  [T.BUILDING]:'#4a3d2e',[T.WALL]:'#3d3d3d',[T.TREE]:'#163d16',
+  [T.RUIN]:'#3d2e1e',[T.HOSPITAL]:'#1e3d4a',[T.POLICE]:'#1e1e4a',
+  [T.SHOP]:'#4a2e4a',[T.ESCAPE]:'#4a3d00'
+};
+
+let map=[];
+let interactables=[];
+
+let TASKS=[
+  {id:'find_food',label:'Find Food x3',done:false,progress:0,goal:3},
+  {id:'find_water',label:'Find Water x3',done:false,progress:0,goal:3},
+  {id:'find_weapon',label:'Find a Weapon',done:false,progress:0,goal:1},
+  {id:'kill_enemy',label:'Eliminate 3 Enemies',done:false,progress:0,goal:3},
+  {id:'reach_hospital',label:'Reach the Hospital',done:false,progress:0,goal:1},
+  {id:'reach_police',label:'Reach Police Station',done:false,progress:0,goal:1},
+  {id:'find_vehicle',label:'Find Vehicle Parts x4',done:false,progress:0,goal:4},
+  {id:'escape',label:'Reach the Escape Point',done:false,progress:0,goal:1},
+];
+
+// ============================================================
+//  LOGIN
+// ============================================================
+function doLogin(){
+  const name=document.getElementById('loginName').value.trim();
+  const age=parseInt(document.getElementById('loginAge').value);
+  const avatar=document.getElementById('loginAvatar').value;
+  const err=document.getElementById('loginErr');
+  if(!name){err.textContent='Please enter your player name.';return;}
+  if(!age||age<6||age>99){err.textContent='Please enter a valid age (6-99).';return;}
+  err.textContent='';
+  playerProfile={name,age,avatar};
+  document.getElementById('loginScreen').style.display='none';
+  showDash();
+}
+
+function showDash(){
+  document.getElementById('dashScreen').style.display='block';
+  document.getElementById('dName').textContent=playerProfile.name;
+  document.getElementById('dAge').textContent=playerProfile.age;
+  document.getElementById('dAvatar').textContent=playerProfile.avatar;
+  document.getElementById('dNameBig').textContent=playerProfile.name;
+  document.getElementById('hudName').textContent=playerProfile.name;
+}
+
+function selectMode(m){
+  selectedMode=m;
+  document.getElementById('mode1card').classList.toggle('selected',m===1);
+  document.getElementById('mode2card').classList.toggle('selected',m===2);
+  document.getElementById('p2controlCard').style.display=m===2?'block':'none';
+}
+
+// ============================================================
+//  MAP BUILD
+// ============================================================
+function buildMap(){
+  map=[];
+  interactables=[];
+  for(let y=0;y<MAP_H;y++){map[y]=[];for(let x=0;x<MAP_W;x++)map[y][x]=T.GRASS;}
+
+  // Roads
+  [5,15,25,35,45,55].forEach(row=>{for(let x=0;x<MAP_W;x++)map[row][x]=T.ROAD;});
+  [5,15,25,35,45,55].forEach(col=>{for(let y=0;y<MAP_H;y++)map[y][col]=T.ROAD;});
+
+  // Buildings
+  addBuilding(6,6,7,7,T.BUILDING,'Apartments');
+  addBuilding(16,6,7,7,T.SHOP,'Grocery Store');
+  addBuilding(26,6,7,7,T.BUILDING,'Houses');
+  addBuilding(36,6,7,7,T.RUIN,'Old Ruins');
+  addBuilding(46,6,7,7,T.BUILDING,'Warehouse');
+
+  addBuilding(6,16,7,7,T.SHOP,'Pharmacy');
+  addBuilding(16,16,9,8,T.HOSPITAL,'Hospital');
+  addBuilding(26,16,7,7,T.BUILDING,'Shelter');
+  addBuilding(36,16,8,8,T.POLICE,'Police Stn');
+  addBuilding(46,16,7,7,T.BUILDING,'Hotel');
+
+  addBuilding(6,26,7,7,T.BUILDING,'Bunker');
+  addBuilding(16,26,7,7,T.SHOP,'Market');
+  addBuilding(26,26,7,7,T.RUIN,'Factory Ruin');
+  addBuilding(36,26,7,7,T.BUILDING,'Garage');
+  addBuilding(46,26,7,7,T.SHOP,'Depot');
+
+  addBuilding(6,36,7,7,T.RUIN,'Ruins');
+  addBuilding(16,36,7,7,T.BUILDING,'Hideout');
+  addBuilding(26,36,7,7,T.BUILDING,'Warehouse 2');
+  addBuilding(36,36,7,7,T.SHOP,'Black Market');
+  addBuilding(46,36,7,7,T.BUILDING,'Safehouse');
+
+  addBuilding(6,46,7,7,T.BUILDING,'Fort');
+  addBuilding(16,46,7,7,T.RUIN,'Ruins 2');
+  addBuilding(26,46,7,7,T.SHOP,'Supply Cache');
+  addBuilding(36,46,7,7,T.BUILDING,'Tower');
+
+  // Escape zone
+  for(let dy=0;dy<5;dy++)for(let dx=0;dx<5;dx++)map[49+dy][49+dx]=T.ESCAPE;
+  interactables.push({x:51*TILE,y:51*TILE,type:T.ESCAPE,name:'Escape Point',used:false});
+
+  // Water
+  for(let dy=0;dy<3;dy++)for(let dx=0;dx<4;dx++)map[28+dy][28+dx]=T.WATER;
+  for(let dy=0;dy<3;dy++)for(let dx=0;dx<4;dx++)map[38+dy][10+dx]=T.WATER;
+
+  // Trees
+  [[10,10],[11,12],[13,11],[20,10],[22,13],[32,10],[10,22],[42,22],[10,32],[42,32],[10,42],[22,42],[32,42],[42,42]].forEach(([x,y])=>{
+    if(map[y]&&map[y][x]===T.GRASS)map[y][x]=T.TREE;
+  });
+}
+
+function addBuilding(bx,by,bw,bh,type,name){
+  for(let dy=0;dy<bh;dy++)for(let dx=0;dx<bw;dx++){
+    let x=bx+dx,y=by+dy;
+    if(x<MAP_W&&y<MAP_H) map[y][x]=(dy===0||dy===bh-1||dx===0||dx===bw-1)?T.WALL:type;
+  }
+  let doorX=bx+Math.floor(bw/2),doorY=by+bh-1;
+  if(doorY<MAP_H)map[doorY][doorX]=type;
+  interactables.push({x:(bx+Math.floor(bw/2))*TILE,y:(by+bh-1)*TILE,type,name,used:false});
+}
+
+// ============================================================
+//  SPAWN
+// ============================================================
+function spawnItems(){
+  items=[];
+  const food=[[7,7],[17,7],[27,7],[47,7],[7,17],[47,17],[7,27],[47,27],[7,37],[27,37]];
+  food.forEach(([x,y])=>items.push({x:x*TILE+12,y:y*TILE+12,type:'food',label:'F',col:'#e67e22',collected:false}));
+  const water=[[8,8],[18,8],[28,8],[8,18],[48,18],[8,28],[8,38],[28,48]];
+  water.forEach(([x,y])=>items.push({x:x*TILE+12,y:y*TILE+12,type:'water',label:'W',col:'#3498db',collected:false}));
+  const weapons=[[17,17],[37,7],[27,47],[47,37]];
+  weapons.forEach(([x,y])=>items.push({x:x*TILE+12,y:y*TILE+12,type:'weapon',label:'G',col:'#e74c3c',collected:false}));
+  const vparts=[[47,27],[17,37],[37,37],[47,47]];
+  vparts.forEach(([x,y])=>items.push({x:x*TILE+12,y:y*TILE+12,type:'vpart',label:'V',col:'#9b59b6',collected:false}));
+  const meds=[[7,17],[27,27],[37,17],[17,47]];
+  meds.forEach(([x,y])=>items.push({x:x*TILE+12,y:y*TILE+12,type:'medkit',label:'M',col:'#2ecc71',collected:false}));
+}
+
+function spawnEnemies(){
+  enemies=[];
+  const spots=[[11,11],[21,11],[31,11],[41,11],[11,21],[41,21],[11,31],[31,31],[41,31],[11,41],[21,41],[31,41],[41,41],[51,21],[51,31]];
+  spots.forEach(([x,y])=>enemies.push({
+    x:x*TILE,y:y*TILE,hp:60,maxHp:60,
+    state:'patrol',
+    pdx:(Math.random()>.5?1:-1)*0.6,pdy:(Math.random()>.5?1:-1)*0.6,
+    shootTimer:0,dead:false,faceDx:1,faceDy:0
+  }));
+}
+
+function mkPlayer(x,y,idx){
+  return {x:x*TILE,y:y*TILE,hp:100,maxHp:100,hunger:100,thirst:100,stamina:100,
+    inv:{food:0,water:0,weapon:false,vpart:0,medkit:0},
+    speed:2.4,idx,alive:true,shootTimer:0,interactCD:0,faceDx:1,faceDy:0,
+    killCount:0};
+}
+
+// ============================================================
+//  START / RESTART / DASHBOARD
+// ============================================================
+function startGame(){
+  document.getElementById('dashScreen').style.display='none';
+  document.getElementById('gameWrap').style.display='block';
+  document.getElementById('deathScreen').style.display='none';
+  document.getElementById('winScreen').style.display='none';
+
+  // Reset tasks
+  TASKS.forEach(t=>{t.done=false;t.progress=0;});
+
+  buildMap();
+  spawnItems();
+  spawnEnemies();
+  players=[mkPlayer(6,6,0)];
+  if(selectedMode===2)players.push(mkPlayer(7,6,1));
+  camX=players[0].x-W/2;
+  camY=players[0].y-H/2;
+  dayTime=0.25;day=1;gameTick=0;
+  gameStartTime=Date.now();
+  gameRunning=true;
+
+  document.getElementById('modeTag').textContent=selectedMode===1?'SOLO':'CO-OP';
+  document.getElementById('p2hud').style.display=selectedMode===2?'flex':'none';
+  document.getElementById('hudName').textContent=playerProfile.name;
+  renderTasks();
+  requestAnimationFrame(loop);
+}
+
+function restartGame(){
+  document.getElementById('deathScreen').style.display='none';
+  document.getElementById('winScreen').style.display='none';
+  startGame();
+}
+
+function goDash(){
+  gameRunning=false;
+  document.getElementById('gameWrap').style.display='none';
+  document.getElementById('deathScreen').style.display='none';
+  document.getElementById('winScreen').style.display='none';
+  document.getElementById('dashScreen').style.display='block';
+  TASKS.forEach(t=>{t.done=false;t.progress=0;});
+}
+
+// ============================================================
+//  INPUT
+// ============================================================
+const keys={};
+document.addEventListener('keydown',e=>{keys[e.code]=true;keys[e.key.toLowerCase()]=true;});
+document.addEventListener('keyup',e=>{keys[e.code]=false;keys[e.key.toLowerCase()]=false;});
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function walkable(px,py){
+  let pts=[[px,py],[px+18,py],[px,py+18],[px+18,py+18]];
+  for(let [cx,cy] of pts){
+    let tx=Math.floor(cx/TILE),ty=Math.floor(cy/TILE);
+    if(tx<0||ty<0||tx>=MAP_W||ty>=MAP_H)return false;
+    let t=map[ty][tx];
+    if(t===T.WALL||t===T.WATER||t===T.TREE)return false;
+  }
+  return true;
+}
+
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+
+function showMsg(txt,col){
+  const box=document.getElementById('msgBox');
+  box.textContent=txt;
+  box.style.color=col||'#fff';
+  box.style.display='block';
+  if(msgTimeoutId)clearTimeout(msgTimeoutId);
+  msgTimeoutId=setTimeout(()=>{box.style.display='none';},2800);
+}
+
+function pfx(x,y,col,life){
+  for(let i=0;i<5;i++)particles.push({
+    x,y,col,life,maxLife:life,
+    vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3-1
+  });
+}
+
+// ============================================================
+//  UPDATE PLAYER
+// ============================================================
+function updatePlayer(p){
+  if(!p.alive)return;
+  let dx=0,dy=0;
+  if(p.idx===0){
+    if(keys['KeyA']||keys['ArrowLeft']||keys['a'])dx-=1;
+    if(keys['KeyD']||keys['ArrowRight']||keys['d'])dx+=1;
+    if(keys['KeyW']||keys['ArrowUp']||keys['w'])dy-=1;
+    if(keys['KeyS']||keys['ArrowDown']||keys['s'])dy+=1;
+  } else {
+    if(keys['KeyJ']||keys['j'])dx-=1;
+    if(keys['KeyL']||keys['l'])dx+=1;
+    if(keys['KeyI']||keys['i'])dy-=1;
+    if(keys['KeyK']||keys['k'])dy+=1;
+  }
+  let len=Math.sqrt(dx*dx+dy*dy);
+  if(len>0){dx/=len;dy/=len;p.faceDx=dx;p.faceDy=dy;}
+  let sprint=p.idx===0&&(keys['Space']||keys[' '])&&p.stamina>0;
+  let sp=p.speed*(sprint?1.8:1);
+  if(sprint)p.stamina=Math.max(0,p.stamina-.5);
+  else p.stamina=Math.min(100,p.stamina+.15);
+  let nx=p.x+dx*sp,ny=p.y+dy*sp;
+  if(walkable(nx,p.y))p.x=Math.max(0,Math.min(nx,(MAP_W-1)*TILE));
+  if(walkable(p.x,ny))p.y=Math.max(0,Math.min(ny,(MAP_H-1)*TILE));
+  // Decay
+  p.hunger=Math.max(0,p.hunger-.007);
+  p.thirst=Math.max(0,p.thirst-.011);
+  if(p.hunger<=0||p.thirst<=0)p.hp=Math.max(0,p.hp-.05);
+  if(p.hp<=0){p.alive=false;onDeath();}
+  // Interact
+  if(p.interactCD>0)p.interactCD--;
+  let iKey=p.idx===0?(keys['KeyE']||keys['e']):( keys['KeyU']||keys['u']);
+  if(iKey&&p.interactCD<=0){p.interactCD=25;doInteract(p);}
+  // Shoot
+  if(p.shootTimer>0)p.shootTimer--;
+  let sKey=p.idx===0?(keys['KeyF']||keys['f']):(keys['KeyY']||keys['y']);
+  if(sKey&&p.inv.weapon&&p.shootTimer<=0){p.shootTimer=16;doShoot(p);}
+}
+
+function doShoot(p){
+  bullets.push({x:p.x+9,y:p.y+9,vx:p.faceDx*9,vy:p.faceDy*9,owner:p.idx,life:45});
+  pfx(p.x+9,p.y+9,'#f0a500',8);
+}
+
+function doInteract(p){
+  // Items
+  for(let it of items){
+    if(it.collected)continue;
+    if(dist({x:p.x,y:p.y},{x:it.x,y:it.y})<60){
+      it.collected=true;pickupItem(p,it);return;
+    }
+  }
+  // Buildings
+  for(let b of interactables){
+    if(dist({x:p.x,y:p.y},{x:b.x,y:b.y})<80){useBuilding(p,b);return;}
+  }
+}
+
+function pickupItem(p,it){
+  pfx(it.x,it.y,'#fff',12);
+  if(it.type==='food'){p.inv.food++;p.hunger=Math.min(100,p.hunger+28);updateTask('find_food',1);showMsg('Food collected! Hunger restored.');}
+  else if(it.type==='water'){p.inv.water++;p.thirst=Math.min(100,p.thirst+32);updateTask('find_water',1);showMsg('Water collected! Thirst quenched.');}
+  else if(it.type==='weapon'&&!p.inv.weapon){p.inv.weapon=true;updateTask('find_weapon',1);showMsg('Weapon acquired! Press F to shoot.');}
+  else if(it.type==='vpart'){p.inv.vpart++;updateTask('find_vehicle',1);showMsg('Vehicle Part '+p.inv.vpart+'/4 found!');}
+  else if(it.type==='medkit'){p.hp=Math.min(100,p.hp+45);showMsg('Medkit used! +45 HP','#2ecc71');}
+}
+
+function useBuilding(p,b){
+  if(b.type===T.HOSPITAL){
+    if(!b.used){b.used=true;p.hp=100;p.hunger=Math.min(100,p.hunger+30);updateTask('reach_hospital',1);showMsg('Hospital reached! Full HP restored.','#2ecc71');}
+    else{p.hp=Math.min(100,p.hp+20);showMsg('Hospital: +20 HP from supplies.','#2ecc71');}
+  } else if(b.type===T.POLICE){
+    if(!b.used){b.used=true;p.inv.weapon=true;updateTask('reach_police',1);showMsg('Police Station! Extra weapon found.','#3498db');}
+    else showMsg('Police Station: Already looted.');
+  } else if(b.type===T.SHOP||b.type===T.BUILDING||b.type===T.RUIN){
+    if(!b.used&&Math.random()>.4){b.used=true;p.inv.food++;p.hunger=Math.min(100,p.hunger+15);showMsg(b.name+': Found supplies inside!');}
+    else showMsg(b.name+': Nothing left here.');
+  } else if(b.type===T.ESCAPE){
+    let allDone=TASKS.slice(0,-1).every(t=>t.done);
+    if(allDone){updateTask('escape',1);}
+    else{let left=TASKS.filter(t=>!t.done&&t.id!=='escape').length;showMsg('Complete '+left+' more missions before escaping!','#e74c3c');}
+  }
+}
+
+// ============================================================
+//  ENEMIES
+// ============================================================
+function updateEnemies(){
+  const alive=players.filter(p=>p.alive);
+  enemies.forEach(e=>{
+    if(e.dead)return;
+    if(e.shootTimer>0)e.shootTimer--;
+    let nearest=null,md=9999;
+    alive.forEach(p=>{let d=dist(e,p);if(d<md){md=d;nearest=p;}});
+    if(nearest&&md<280){
+      e.state='chase';
+      let dx=nearest.x-e.x,dy=nearest.y-e.y;
+      let l=Math.hypot(dx,dy)||1;e.faceDx=dx/l;e.faceDy=dy/l;
+      let nx=e.x+e.faceDx*1.3,ny=e.y+e.faceDy*1.3;
+      if(walkable(nx,e.y))e.x=nx;if(walkable(e.x,ny))e.y=ny;
+      if(md<240&&e.shootTimer<=0){e.shootTimer=55;bullets.push({x:e.x+8,y:e.y+8,vx:e.faceDx*4.5,vy:e.faceDy*4.5,owner:-1,life:55});}
+      if(md<28)nearest.hp=Math.max(0,nearest.hp-.35);
+    } else {
+      e.state='patrol';
+      let nx=e.x+e.pdx,ny=e.y+e.pdy;
+      if(walkable(nx,e.y))e.x=nx;else e.pdx*=-1;
+      if(walkable(e.x,ny))e.y=ny;else e.pdy*=-1;
+    }
+    e.x=Math.max(0,Math.min(e.x,(MAP_W-1)*TILE));
+    e.y=Math.max(0,Math.min(e.y,(MAP_H-1)*TILE));
+  });
+}
+
+// ============================================================
+//  BULLETS
+// ============================================================
+function updateBullets(){
+  bullets=bullets.filter(b=>{
+    b.x+=b.vx;b.y+=b.vy;b.life--;
+    let tx=Math.floor(b.x/TILE),ty=Math.floor(b.y/TILE);
+    if(tx<0||ty<0||tx>=MAP_W||ty>=MAP_H){pfx(b.x,b.y,'#888',6);return false;}
+    let t=map[ty]&&map[ty][tx];
+    if(t===T.WALL||t===T.TREE){pfx(b.x,b.y,'#888',6);return false;}
+    if(b.life<=0)return false;
+    if(b.owner>=0){
+      for(let e of enemies){
+        if(e.dead)continue;
+        if(dist({x:b.x,y:b.y},{x:e.x,y:e.y})<22){
+          e.hp-=28;pfx(e.x,e.y,'#e74c3c',10);
+          if(e.hp<=0){e.dead=true;players.forEach(p=>p.killCount++);updateTask('kill_enemy',1);pfx(e.x,e.y,'#f0a500',16);}
+          return false;
+        }
+      }
+    } else {
+      for(let p of players){
+        if(!p.alive)continue;
+        if(dist({x:b.x,y:b.y},{x:p.x,y:p.y})<24){
+          p.hp=Math.max(0,p.hp-14);pfx(p.x,p.y,'#e74c3c',10);
+          if(p.hp<=0){p.alive=false;onDeath();}
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+}
+
+function updateParticles(){
+  particles=particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life--;return p.life>0;});
+}
+
+// ============================================================
+//  TASKS
+// ============================================================
+function updateTask(id,amt){
+  let t=TASKS.find(t=>t.id===id);
+  if(!t||t.done)return;
+  t.progress=Math.min(t.goal,t.progress+amt);
+  if(t.progress>=t.goal){t.done=true;showMsg('Mission Complete: '+t.label,'#2ecc71');if(id==='escape')onWin();}
+  renderTasks();
+}
+
+function renderTasks(){
+  const tl=document.getElementById('taskList');
+  tl.innerHTML='';
+  TASKS.forEach((t,i)=>{
+    let prev=i===0||TASKS[i-1].done;
+    let cls='task-item'+(t.done?' done':prev?' active':'');
+    let prog=t.goal>1&&!t.done?' ('+t.progress+'/'+t.goal+')':'';
+    let ico=t.done?'[x] ':'[ ] ';
+    tl.innerHTML+='<div class="'+cls+'">'+ico+t.label+prog+'</div>';
+  });
+}
+
+// ============================================================
+//  DEATH / WIN
+// ============================================================
+function onDeath(){
+  if(selectedMode===2&&players.some(p=>p.alive))return;
+  gameRunning=false;
+  let elapsed=Math.floor((Date.now()-gameStartTime)/1000);
+  let mins=Math.floor(elapsed/60),secs=elapsed%60;
+  document.getElementById('deathMsg').textContent=
+    playerProfile.name+' survived '+mins+'m '+secs+'s. The city won this time...';
+  document.getElementById('deathScreen').style.display='flex';
+}
+
+function onWin(){
+  gameRunning=false;
+  let elapsed=Math.floor((Date.now()-gameStartTime)/1000);
+  let mins=Math.floor(elapsed/60),secs=elapsed%60;
+  let kills=players.reduce((a,p)=>a+p.killCount,0);
+  document.getElementById('winStats').innerHTML=
+    '<p>Player: <span>'+playerProfile.name+'</span></p>'+
+    '<p>Survived: <span>'+mins+'m '+secs+'s</span></p>'+
+    '<p>Days: <span>'+day+'</span></p>'+
+    '<p>Enemies eliminated: <span>'+kills+'</span></p>'+
+    '<p>Missions completed: <span>8 / 8</span></p>';
+  document.getElementById('winScreen').style.display='flex';
+}
+
+// ============================================================
+//  HUD UPDATE
+// ============================================================
+function updateHUD(){
+  let p=players[0];
+  document.getElementById('hpBar').style.width=p.hp+'%';
+  document.getElementById('hungerBar').style.width=p.hunger+'%';
+  document.getElementById('thirstBar').style.width=p.thirst+'%';
+  document.getElementById('staminaBar').style.width=p.stamina+'%';
+  document.getElementById('hpVal').textContent=Math.floor(p.hp);
+  document.getElementById('hungerVal').textContent=Math.floor(p.hunger);
+  document.getElementById('thirstVal').textContent=Math.floor(p.thirst);
+  dayTime+=.00014;
+  if(dayTime>=1){dayTime=0;day++;}
+  let hr=Math.floor(dayTime*24),mn=Math.floor((dayTime*24-hr)*60);
+  document.getElementById('dayInfo').textContent='Day '+day+' | '+String(hr).padStart(2,'0')+':'+String(mn).padStart(2,'0');
+  if(selectedMode===2&&players[1]){
+    let p2=players[1];
+    document.getElementById('hp2Bar').style.width=p2.hp+'%';
+    document.getElementById('hunger2Bar').style.width=p2.hunger+'%';
+    document.getElementById('thirst2Bar').style.width=p2.thirst+'%';
+  }
+  let p1=players[0];
+  document.getElementById('invList').innerHTML=
+    '<div class="inv-item">Food: '+p1.inv.food+'</div>'+
+    '<div class="inv-item">Water: '+p1.inv.water+'</div>'+
+    '<div class="inv-item">Weapon: '+(p1.inv.weapon?'Yes':'No')+'</div>'+
+    '<div class="inv-item">Parts: '+p1.inv.vpart+'/4</div>'+
+    '<div class="inv-item">Medkits: '+p1.inv.medkit+'</div>';
+}
+
+// ============================================================
+//  CAMERA
+// ============================================================
+function updateCam(){
+  let tp=players.find(p=>p.alive)||players[0];
+  let tx=tp.x-W/2+10,ty=tp.y-H/2+10;
+  camX+=(tx-camX)*.09;camY+=(ty-camY)*.09;
+  camX=Math.max(0,Math.min(camX,MAP_W*TILE-W));
+  camY=Math.max(0,Math.min(camY,MAP_H*TILE-H));
+}
+
+// ============================================================
+//  DRAW
+// ============================================================
+function drawMap(){
+  let sx0=Math.max(0,Math.floor(camX/TILE));
+  let sy0=Math.max(0,Math.floor(camY/TILE));
+  let sx1=Math.min(MAP_W,sx0+Math.ceil(W/TILE)+2);
+  let sy1=Math.min(MAP_H,sy0+Math.ceil(H/TILE)+2);
+  for(let ty=sy0;ty<sy1;ty++){
+    for(let tx=sx0;tx<sx1;tx++){
+      let t=map[ty][tx];
+      let px=tx*TILE-camX,py=ty*TILE-camY;
+      ctx.fillStyle=TILE_COL[t]||'#222';
+      ctx.fillRect(px,py,TILE,TILE);
+      if(t===T.ROAD){ctx.fillStyle='#555';ctx.fillRect(px+TILE/2-1,py,2,TILE);ctx.fillRect(px,py+TILE/2-1,TILE,2);}
+      if(t===T.TREE){ctx.fillStyle='#0e2e0e';ctx.beginPath();ctx.arc(px+24,py+22,16,0,Math.PI*2);ctx.fill();ctx.fillStyle='#1a4a1a';ctx.beginPath();ctx.arc(px+24,py+18,12,0,Math.PI*2);ctx.fill();}
+      if(t===T.WATER){ctx.fillStyle='#1a7a9a';ctx.fillRect(px+2,py+2,TILE-4,TILE-4);}
+      if(t===T.ESCAPE){ctx.fillStyle='#f0a50066';ctx.fillRect(px,py,TILE,TILE);if((gameTick%60)<30){ctx.fillStyle='#f0a500';ctx.font='bold 18px monospace';ctx.textAlign='center';ctx.fillText('E',px+24,py+30);ctx.textAlign='left';}}
+      if(t===T.HOSPITAL){ctx.fillStyle='#e74c3c';ctx.fillRect(px+18,py+10,12,6);ctx.fillRect(px+15,py+13,18,4);}
+      if(t===T.POLICE){ctx.fillStyle='#3498db';ctx.fillRect(px+16,py+12,16,6);}
+    }
+  }
+  // Building labels
+  ctx.textAlign='center';
+  interactables.forEach(b=>{
+    let sx=b.x-camX,sy=b.y-camY;
+    if(sx<-100||sx>W+100||sy<-20||sy>H+20)return;
+    ctx.fillStyle='#ffffffaa';ctx.font='9px monospace';
+    ctx.fillText(b.name,sx,sy-6);
+  });
+  ctx.textAlign='left';
+}
+
+function drawItems(){
+  items.forEach(it=>{
+    if(it.collected)return;
+    let sx=it.x-camX,sy=it.y-camY;
+    if(sx<-30||sx>W+30||sy<-30||sy>H+30)return;
+    ctx.fillStyle=it.col;
+    ctx.beginPath();ctx.arc(sx+8,sy+8,10,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 10px monospace';ctx.textAlign='center';
+    ctx.fillText(it.label,sx+8,sy+12);ctx.textAlign='left';
+    // Pulse ring
+    let r=12+(gameTick%30<15?1:0)*3;
+    ctx.strokeStyle=it.col+'88';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(sx+8,sy+8,r,0,Math.PI*2);ctx.stroke();
+  });
+}
+
+function drawEnemies(){
+  enemies.forEach(e=>{
+    if(e.dead)return;
+    let sx=e.x-camX,sy=e.y-camY;
+    if(sx<-30||sx>W+30||sy<-30||sy>H+30)return;
+    ctx.fillStyle=e.state==='chase'?'#c0392b':'#922b21';
+    ctx.fillRect(sx,sy,18,18);
+    ctx.fillStyle='#ff6b6b';ctx.font='bold 12px monospace';ctx.textAlign='center';
+    ctx.fillText('E',sx+9,sy+14);ctx.textAlign='left';
+    // HP
+    ctx.fillStyle='#333';ctx.fillRect(sx,sy-7,18,4);
+    ctx.fillStyle='#e74c3c';ctx.fillRect(sx,sy-7,(e.hp/e.maxHp)*18,4);
+  });
+}
+
+function drawPlayers(){
+  players.forEach(p=>{
+    if(!p.alive)return;
+    let sx=p.x-camX,sy=p.y-camY;
+    let col=p.idx===0?'#f0a500':'#3498db';
+    ctx.fillStyle=col;ctx.fillRect(sx,sy,20,20);
+    ctx.fillStyle='#000';ctx.font='bold 9px monospace';ctx.textAlign='center';
+    ctx.fillText(p.idx===0?'P1':'P2',sx+10,sy+14);ctx.textAlign='left';
+    if(p.inv.weapon){ctx.fillStyle='#e74c3c';ctx.font='8px monospace';ctx.fillText('*',sx+14,sy-1);}
+  });
+}
+
+function drawBullets(){
+  bullets.forEach(b=>{
+    let sx=b.x-camX,sy=b.y-camY;
+    ctx.fillStyle=b.owner>=0?'#f0a500':'#e74c3c';
+    ctx.beginPath();ctx.arc(sx,sy,3,0,Math.PI*2);ctx.fill();
+  });
+}
+
+function drawParticles(){
+  particles.forEach(p=>{
+    let sx=p.x-camX,sy=p.y-camY;
+    ctx.globalAlpha=p.life/p.maxLife;
+    ctx.fillStyle=p.col;ctx.fillRect(sx,sy,3,3);
+  });
+  ctx.globalAlpha=1;
+}
+
+function drawNight(){
+  let hr=dayTime*24;
+  let dark=hr<6?0.65:hr<8?(8-hr)/2*.65:hr<18?0:hr<20?(hr-18)/2*.65:0.65;
+  if(dark>0){ctx.fillStyle='rgba(0,0,20,'+dark+')';ctx.fillRect(0,0,W,H);}
+}
+
+function drawMinimap(){
+  let mw=110,mh=110,mx=W-mw-10,my=H-mh-10;
+  ctx.fillStyle='#000000bb';ctx.fillRect(mx,my,mw,mh);
+  ctx.strokeStyle='#f0a50055';ctx.lineWidth=1;ctx.strokeRect(mx,my,mw,mh);
+  let sx=mw/MAP_W,sy=mh/MAP_H;
+  for(let y=0;y<MAP_H;y+=2)for(let x=0;x<MAP_W;x+=2){
+    let t=map[y][x];
+    let col=t===T.ROAD?'#444':t===T.WATER?'#16607d':t===T.WALL||t===T.BUILDING?'#665544':t===T.TREE?'#163d16':t===T.HOSPITAL?'#1e3d4a':t===T.POLICE?'#1e1e4a':t===T.ESCAPE?'#f0a500':'#2a5425';
+    ctx.fillStyle=col;ctx.fillRect(mx+x*sx,my+y*sy,sx*2+1,sy*2+1);
+  }
+  enemies.forEach(e=>{if(!e.dead)ctx.fillStyle='#e74c3c',ctx.fillRect(mx+e.x/TILE*sx,my+e.y/TILE*sy,3,3);});
+  players.forEach(p=>{if(p.alive){ctx.fillStyle=p.idx===0?'#f0a500':'#3498db';ctx.fillRect(mx+p.x/TILE*sx-2,my+p.y/TILE*sy-2,5,5);}});
+  ctx.fillStyle='#fff';ctx.font='8px monospace';ctx.fillText('MAP',mx+2,my+9);
+}
+
+// ============================================================
+//  GAME LOOP
+// ============================================================
+let lastTs=0;
+function loop(ts=0){
+  if(!gameRunning)return;
+  requestAnimationFrame(loop);
+  gameTick++;
+  players.forEach(updatePlayer);
+  updateEnemies();
+  updateBullets();
+  updateParticles();
+  updateCam();
+  updateHUD();
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0d0d1a';ctx.fillRect(0,0,W,H);
+  drawMap();
+  drawItems();
+  drawEnemies();
+  drawBullets();
+  drawParticles();
+  drawPlayers();
+  drawNight();
+  drawMinimap();
+}
+</script>
+</body>
+</html>
